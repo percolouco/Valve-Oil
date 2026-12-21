@@ -179,10 +179,11 @@ Valve Oil's configuration SHALL let operators set, in Klipper saved variables, t
 - **AND** Valve Oil's own pull-back of filament stopped between the hub and the toolhead parks it as far behind the hub
 - **AND** none of them can be overridden per slot
 
-#### Scenario: Plus 5 single-move loads and unloads use the configured values
-- **WHEN** QIDI's Plus 5 Box code (`01.01.02.01`) loads or unloads
+#### Scenario: Single-move loads and unloads use the configured values
+- **WHEN** QIDI's single-move Box code, on the Plus 5, Smart 5, Q2, and Q2C, loads or unloads
 - **THEN** its fast push to the toolhead sensor uses the configured fast distance, speed, and acceleration, its approach after that uses the configured approach speed, and its pull back to the hub uses the configured unload speed and acceleration, with QIDI's values for anything unset
-- **AND** no setting can be overridden per slot, and a setting the Plus 5's Box code does not use is refused
+- **AND** on the Q2 and Q2C, the push the Box makes before its run to the hub also uses the hub push speed
+- **AND** no setting can be overridden per slot, and a setting that Box code does not use is refused
 
 #### Scenario: Unexpected vendor calls keep vendor motion
 - **WHEN** QIDI's staged Box code lacks the load and unload methods, or a call's arguments don't match the traced shape or plausible values

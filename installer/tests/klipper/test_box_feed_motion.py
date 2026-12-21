@@ -11,6 +11,8 @@ from installer.tests.klipper_fakes import CommandError, load_extra
 
 MAX4_BUILD = "58ee8c61bffc3d4e18edc9e56a326495b6a218348bbfb13f7a012a946039b0a5"
 PLUS5_BUILD = "fc20d82a58b740c0d5e23a4043c23f3d2b9dcb386e72cda4e4619292331f6589"
+SMART5_BUILD = "6adf93a01d6a8969e4bffa85d01d9130f503676aca65d77f130bb8e7e902df56"
+Q2_BUILD = "a4605558372251f45408cffb9816ef1d597467cd7c2ec15c2e901d8ec16e2aed"
 
 
 class GCodeCommand:
@@ -229,7 +231,7 @@ class BoxFeedMotionTests(unittest.TestCase):
         # QIDI parks behind the hub after an unload (extruder_unload_length_2) and after the slot load it runs at
         # insertion and for RELOAD_ALL (slot_load_length_3), passing the distance as a negative length.
         parks = (("extruder_unload_length_2", -260, 80, 50), ("slot_load_length_3", -260, 80, 50))
-        for build in (MAX4_BUILD, PLUS5_BUILD):
+        for build in (MAX4_BUILD, PLUS5_BUILD, SMART5_BUILD, Q2_BUILD):
             with self.subTest(build=build[:8]):
                 _module, printer, motion = self.start(build)
                 for key, length, speed, accel in parks:
@@ -255,9 +257,32 @@ class BoxFeedMotionTests(unittest.TestCase):
                 for params in ({"PARK_LENGTH": 259}, {"PARK_LENGTH": 1001}, {"PARK_ACCEL": 19}):
                     with self.assertRaises(CommandError):
                         printer.gcode.run("VO_BOX_MOTION", **params)
-                if build == MAX4_BUILD:
-                    with self.assertRaises(CommandError):
-                        printer.gcode.run("VO_BOX_MOTION", SLOT="0", PARK_LENGTH=400)
+                with self.assertRaises(CommandError):
+                    printer.gcode.run("VO_BOX_MOTION", SLOT="0", PARK_LENGTH=400)
+
+    def test_smart5_and_q2_settings_answer_qidis_lookups(self):
+        # The Smart 5, Q2, and Q2C run the Plus 5's single-move Box code with QIDI values of their own, and take the
+        # same settings (issue #856). The Q2's load pushes 200 mm before its run to the hub, at the hub speed too.
+        for build, vendor in ((SMART5_BUILD, {"fast_length": 610, "approach_speed": 10, "unload_extruder_length": 120}),
+                              (Q2_BUILD, {"hub_speed": 10, "fast_length": 660, "load_accel": 300})):
+            with self.subTest(build=build[:8]):
+                _module, printer, motion = self.start(build)
+                status = motion.get_status()
+                self.assertTrue(status["active"])
+                self.assertEqual(status["layout"], "single")
+                self.assertEqual(status["fields"], status["global_only"])
+                self.assertEqual({key: status["vendor"][key] for key in vendor}, vendor)
+                self.assertEqual(self.lookup(printer, "extruder_load_length_2", 610), 610)
+
+                printer.gcode.run("VO_BOX_MOTION", HUB_SPEED=60, FAST_LENGTH=700, FAST_SPEED=90, APPROACH_SPEED=15,
+                                  LOAD_ACCEL=120, UNLOAD_SPEED=80, UNLOAD_ACCEL=60, UNLOAD_EXTRUDER_LENGTH=90)
+                for key, default, answer in (("load_hub_length_1_speed", 80, 60), ("extruder_load_length_1_speed", 10, 60),
+                                             ("extruder_load_length_2", 660, 700), ("extruder_load_length_2_speed", 100, 90),
+                                             ("extruder_load_length_2_accel", 300, 120),
+                                             ("extruder_load_length_3_speed", 10, 15),
+                                             ("extruder_unload_length_1_speed", 65, 80),
+                                             ("extruder_unload_length_1_accel", 50, 60), ("exl_2", 120, 90)):
+                    self.assertEqual(self.lookup(printer, key, default), answer)
 
     def test_an_invalid_saved_park_length_keeps_qidis(self):
         _module, printer, motion = self.start(MAX4_BUILD)

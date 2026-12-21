@@ -261,7 +261,6 @@ class Q2BoxNamesTest(unittest.TestCase):
         self.assertEqual(set(leaves(Q2["standby_status"])), {None})
 
     def test_box_objects_match_the_names_modules_look_for(self) -> None:
-        motion = load_box_extra("box_feed_motion")
         heater_refresh = load_box_extra("box_heater_refresh")
         objects = Q2["objects"]
         sensors = box_chip_sensors(*(name for name in objects if name == "mcu" or name.startswith("mcu ")))
@@ -276,9 +275,7 @@ class Q2BoxNamesTest(unittest.TestCase):
                      "heaters", "toolhead", "stepper_enable", "gcode_move", "filament_switch_sensor filament_switch_sensor"):
             with self.subTest(object=name):
                 self.assertIn(name, objects)
-        # Recorded with Valve Oil installed: the feed motion module stays off on this stepper build.
         self.assertIn("vo_box_feed_motion", objects)
-        self.assertNotIn(Q2_SHA256["box_stepper.so"], motion.KNOWN_BUILDS)
 
     def test_box_watch_has_no_auto_feed_or_feed_motion_to_watch_on_the_q2(self) -> None:
         watch = load_box_extra("box_watch")
@@ -346,9 +343,10 @@ class Q2BoxNamesTest(unittest.TestCase):
         recovery = load_box_extra("box_flow_recovery")
         self.assertIn(Q2_SHA256["multi_color_controller.so"], recovery.EXTERNAL_WIPE_FALSE_BUILDS)
 
-    def test_box_feed_motion_leaves_the_q2_stepper_build_alone(self) -> None:
+    def test_box_feed_motion_knows_the_q2_stepper_build(self) -> None:
+        # The Q2 and Q2C take the same Box motion settings as every other printer (issue #856).
         motion = load_box_extra("box_feed_motion")
-        self.assertNotIn(Q2_SHA256["box_stepper.so"], motion.KNOWN_BUILDS)
+        self.assertEqual(motion.KNOWN_BUILDS[Q2_SHA256["box_stepper.so"]][1], "single")
 
     def test_q2_chelper_library_is_the_reviewed_build(self) -> None:
         # Read on a Q2 with Valve Oil installed: its klippy/chelper sources and __init__.py are upstream ca815f52c
