@@ -218,7 +218,9 @@ BOX_MOTION_SETTINGS = frozenset(BOX_MOTION_DEFAULTS) | {
     "vo_box_load_fast_speed",
     "vo_box_unload_speed",
     "vo_box_hub_speed",
+    "vo_box_park_length",
     "vo_box_park_speed",
+    "vo_box_park_accel",
 }
 
 

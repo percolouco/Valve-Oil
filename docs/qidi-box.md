@@ -153,7 +153,9 @@ The installer saves this project's defaults unless you've already saved any of t
 | `UNLOAD_EXTRUDER_LENGTH` | How far the extruder pulls filament back before the Box takes over, in mm. All slots only. | 55 | 120 | 20–300 |
 | `UNLOAD_SPEED_1`, `UNLOAD_SPEED_2` | Speeds of the two stages back to the hub, in mm/s | 65, 85 | 65, 85 | 10–150, must differ |
 | `UNLOAD_ACCEL` | Unload acceleration | QIDI's | 100 | 20–400 |
+| `PARK_LENGTH` | How far behind the hub the filament parks after an unload, or after it's inserted, in mm. All slots only. | QIDI's | 260 | 260–1000 |
 | `PARK_SPEED` | Speed from the hub back to the parked position, in mm/s. All slots only. | QIDI's | 80 | 10–150 |
+| `PARK_ACCEL` | Acceleration from the hub back to the parked position. All slots only. | QIDI's | 50 | 20–400 |
 
 **Plus 5.** The fast push and the pull back to the hub are each one move, and every setting applies to all slots. QIDI's 720 mm fast push stopped about 125 mm short of the toolhead sensor, so this project pushes 850 mm.
 
@@ -167,7 +169,9 @@ The installer saves this project's defaults unless you've already saved any of t
 | `UNLOAD_EXTRUDER_LENGTH` | How far the extruder pulls filament back before the Box takes over, in mm | QIDI's | 100 | 20–300 |
 | `UNLOAD_SPEED` | Speed back to the hub, in mm/s | QIDI's | 100 | 10–150 |
 | `UNLOAD_ACCEL` | Acceleration back to the hub | QIDI's | 50 | 20–400 |
+| `PARK_LENGTH` | How far behind the hub the filament parks after an unload, or after it's inserted, in mm | QIDI's | 260 | 260–1000 |
 | `PARK_SPEED` | Speed from the hub back to the parked position, in mm/s | QIDI's | 80 | 10–150 |
+| `PARK_ACCEL` | Acceleration from the hub back to the parked position | QIDI's | 50 | 20–400 |
 
 **Smart 5.** The settings are off, and the Box loads and unloads at QIDI's values until a Smart 5 Box load has been measured.
 
@@ -176,6 +180,8 @@ The installer saves this project's defaults unless you've already saved any of t
 ```gcode
 VO_BOX_MOTION HUB_SPEED=120 PARK_SPEED=120
 ```
+
+If a Box's slots join in a connector before the Box hub, a filament parked 260 mm behind the hub can still sit in the shared tube past the connector and block the Box's other slots. Set `PARK_LENGTH` to the shared tube's length plus about 30 mm so the filament parks behind the connector. Keep it shorter than the tube from each slot to the connector. A longer park pulls the filament out of the slot's feeder, and that slot can't load until you push the filament back into its inlet.
 
 Settings take effect on the next load or unload. The command refuses a combination the Box can't run and says why. If a saved setting is invalid, or a QIDI firmware update changes how the Box moves filament, the Box uses QIDI's motion and the console says why.
 

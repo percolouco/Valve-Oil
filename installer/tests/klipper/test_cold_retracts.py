@@ -828,6 +828,21 @@ class ToolheadUnloadTest(BoxUnloadSetup, unittest.TestCase):
         self.assertEqual(stepper.box_pulls, 0)
         self.assertTrue(manager.current_task.is_paused)
 
+class RecoveryParkTest(unittest.TestCase):
+    def test_pull_back_parks_as_far_as_qidis_unload(self) -> None:
+        # The pull-back of filament stranded past the hub parks it as QIDI's unload would, less the last piece.
+        def recovery(motion):
+            printer = types.SimpleNamespace(lookup_object=lambda name, default=None: motion)
+            return types.SimpleNamespace(printer=printer)
+
+        park = box_flow_recovery.BoxFlowRecovery._park_length
+        motion = types.SimpleNamespace(get_status=lambda: {"effective": {"park_length": 500}})
+        self.assertEqual(park(recovery(motion)), 500.)
+        inactive = types.SimpleNamespace(get_status=lambda: {"effective": None})
+        self.assertEqual(park(recovery(inactive)), 260.)
+        self.assertEqual(park(recovery(None)), 260.)
+
+
 class ExternalLoadTest(unittest.TestCase):
     """QIDI's external-spool load ends with a wipe that reports failure after
     it has run."""

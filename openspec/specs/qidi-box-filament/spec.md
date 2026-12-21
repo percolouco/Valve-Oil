@@ -133,7 +133,7 @@ Valve Oil's macros SHALL keep external-spool runout policy independent from vend
 - **AND** any client that sets whether to use the Box in the meantime keeps its choice
 
 ### Requirement: Operator-configurable QIDI Box feed motion
-Valve Oil's configuration SHALL let operators set the QIDI Box hub push and park speeds, the load fast distance, fast and approach speeds, and acceleration, and the unload speeds and acceleration, in Klipper saved variables. Where QIDI's Box code loads and unloads in stages, as on the Max 4, the fast, approach, and unload settings SHALL also be settable per slot. It SHALL keep vendor motion when settings are absent, invalid, or unsupported. Hot phases and flow control SHALL remain vendor-owned.
+Valve Oil's configuration SHALL let operators set, in Klipper saved variables, the Box hub push speed, the park behind the hub, the load's fast distance, speeds, and acceleration, and the unload's speeds and acceleration. Where QIDI's Box code loads and unloads in stages, as on the Max 4, the fast, approach, and unload settings SHALL also be settable per slot. It SHALL keep vendor motion when settings are absent, invalid, or unsupported. Hot phases and flow control SHALL remain vendor-owned.
 
 #### Scenario: Absent settings keep vendor motion
 - **WHEN** no feed-motion settings are saved
@@ -172,10 +172,12 @@ Valve Oil's configuration SHALL let operators set the QIDI Box hub push and park
 - **WHEN** a fast distance within its bounds is saved
 - **THEN** the next load's fast push covers that distance, including when it is longer than the vendor's
 
-#### Scenario: Hub push and park speeds are configurable
-- **WHEN** a hub push speed or park speed is saved
-- **THEN** every slot's load pushes filament from the spool to the Box hub at that hub push speed, and every slot's unload moves it from the hub back to its parked position at that park speed
-- **AND** neither can be overridden per slot
+#### Scenario: Hub push and park motion are configurable
+- **WHEN** a hub push speed, or a park distance, speed, or acceleration, is saved
+- **THEN** every slot's load pushes filament from the spool to the Box hub at that hub push speed
+- **AND** once the hub sensor clears, every slot's unload, and the run to the hub after filament is inserted, parks the filament that distance behind the hub at that speed and acceleration
+- **AND** Valve Oil's own pull-back of filament stopped between the hub and the toolhead parks it as far behind the hub
+- **AND** none of them can be overridden per slot
 
 #### Scenario: Plus 5 single-move loads and unloads use the configured values
 - **WHEN** QIDI's Plus 5 Box code (`01.01.02.01`) loads or unloads

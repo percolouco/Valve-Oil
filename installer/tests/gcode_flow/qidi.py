@@ -664,8 +664,10 @@ class BoxStepper:
         """The run to the hub QIDI's RELOAD_ALL makes between prints (static-recovered, 2026-12-12, box_stepper.so
         aedb3ea8...): it refuses while printing. With filament at the hub it reports QDE_004_002 and saves the slot
         -1. Otherwise it homes on the hub (up to 3000 mm at 80 mm/s, 50 mm/s^2), backs off and feeds
-        onto the hub up to 5 times, parks 260 mm back, saves the slot 1 and last_load_slot slot16, disables the
-        motor, and waits for moves. A hub that never triggers reports QDE_004_001 and saves -1. Here the hub
+        onto the hub up to 5 times, parks 260 mm back at 80 mm/s and 50 mm/s^2 (box_extras.get_value_by_key
+        slot_load_length_3, _speed, and _accel, which vo_box_feed_motion answers; harness 2026-12-21 on the Max 4,
+        Plus 5, Smart 5, and Q2 builds, where no other box_stepper method reads them), saves the slot 1 and
+        last_load_slot slot16, disables the motor, and waits for moves. A hub that never triggers reports QDE_004_001 and saves -1. Here the hub
         triggers and the filament parks behind it, leaving the hub clear."""
         vendor = self.vendor
         now = vendor.printer.get_reactor().monotonic()
@@ -721,7 +723,8 @@ class BoxStepper:
         only for the Max 4, then reports QDE_004_008 (Extruder unloading failure); those attempts have no stand-in.
         These moves pass Klipper's extruder check, which refuses them below min_extrude_temp. With the toolhead empty
         and filament at the hub it skips the extruder. Once the hub clears it saves last_load_slot slot16, retracts
-        the slot 260 mm more, disables the slot motor, and sends MOVE_TO_TRASH."""
+        the slot 260 mm more at 80 mm/s and 50 mm/s^2 (extruder_unload_length_2, _speed, and _accel, harness
+        2026-12-21 on all four printers' builds), disables the slot motor, and sends MOVE_TO_TRASH."""
         vendor = self.vendor
         if vendor.toolhead_detects():
             self.enabled = True

@@ -16,7 +16,7 @@ const FIELDS = ['fast_length', 'fast_speed_1', 'fast_speed_2', 'approach_speed',
 const GLOBAL_ONLY = ['unload_extruder_length']
 
 // The fields with a label (box.motion.labels.<field>); any other the module publishes shows its own name.
-const LABELLED = new Set(['approach_speed', 'hub_speed', 'fast_length', 'fast_speed', 'fast_speed_1', 'fast_speed_2', 'load_accel', 'park_speed', 'unload_accel', 'unload_extruder_length', 'unload_speed', 'unload_speed_1', 'unload_speed_2'])
+const LABELLED = new Set(['approach_speed', 'hub_speed', 'fast_length', 'fast_speed', 'fast_speed_1', 'fast_speed_2', 'load_accel', 'park_accel', 'park_length', 'park_speed', 'unload_accel', 'unload_extruder_length', 'unload_speed', 'unload_speed_1', 'unload_speed_2'])
 
 type Values = Record<string, unknown>
 type Limit = { min: number; max: number; unit?: string }

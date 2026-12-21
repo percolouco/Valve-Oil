@@ -359,9 +359,10 @@ HUB_SLOT_VARIABLE = "vo_box_hub_slot"
 RETRACT_SPEED = 60.
 RETRACT_PIECE = 40.
 MAX_HUB_RETRACT = 1500.
-# QIDI's slot unload retracts 260 mm once the hub sensor clears; the hub can
-# clear anywhere in the last piece, so park that much less.
-PARK_DISTANCE = 260. - RETRACT_PIECE
+# QIDI's slot unload retracts 260 mm once the hub sensor clears, or the park
+# length vo_box_feed_motion sets; the hub can clear anywhere in the last
+# piece, so park that much less.
+QIDI_PARK_LENGTH = 260.
 SLOT_STATE_LOADED = 1
 # Steps a cold flow may run; heat steps only park once M109 is skipped.
 COLD_STEPS = ("BOX_HEAT", "BOX_CUT", "BOX_UNLOAD", "BOX_EJECT",
@@ -912,6 +913,13 @@ class BoxFlowRecovery:
     def _flow_paused(self):
         task = self._task()
         return task is not None and bool(getattr(task, "is_paused", False))
+
+    def _park_length(self):
+        """The park behind the hub QIDI's unload runs, in mm."""
+        motion = self.printer.lookup_object("vo_box_feed_motion", None)
+        effective = motion.get_status().get("effective") \
+            if motion is not None else None
+        return float((effective or {}).get("park_length", QIDI_PARK_LENGTH))
 
     def _tracker(self):
         tracker = self.printer.lookup_object("vo_box_loaded_slot", None)
@@ -2660,7 +2668,8 @@ class BoxFlowRecovery:
             gcmd.respond_info("Box: %s's filament is clear of the hub. "
                               "Ejecting it." % (label,))
             return original(gcmd)
-        parked, _ = jog.move(number, -PARK_DISTANCE, RETRACT_SPEED,
+        parked, _ = jog.move(number, -(self._park_length() - RETRACT_PIECE),
+                             RETRACT_SPEED,
                              until=lambda: tracker.inlets().get(slot)
                              is False,
                              piece=RETRACT_PIECE, rearm=False)

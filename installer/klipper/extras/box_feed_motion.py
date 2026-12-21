@@ -13,10 +13,13 @@
 #   lengths, speeds, and accelerations QIDI reads at the time of the move.
 #
 # Both read some values through box_extras.get_value_by_key(name, default):
-# the push from the spool to the hub, the move from the hub back to the park
-# position, the unload's second extruder retract (`exl_2`), and on the single
-# layout every load and unload move. That lookup is wrapped to answer with
-# the configured value; those settings are global only.
+# the push from the spool to the hub, the park behind the hub after an unload
+# (`extruder_unload_length_2*`) and after a slot load at insertion
+# (`slot_load_length_3*`), the unload's second extruder retract (`exl_2`), and
+# on the single layout every load and unload move. That lookup is wrapped to
+# answer with the configured value; those settings are global only. QIDI
+# passes the park distance as a negative length, and the answer keeps its
+# sign.
 #
 # Settings that are absent keep QIDI's values; the installer saves each
 # printer's package defaults. The effective motion is published as printer
@@ -58,12 +61,13 @@ VENDOR_BASELINE = {
 # traced on the Max 4 01.01.07.01 and the Plus 5 01.01.02.01. Lookups replace
 # them with the default QIDI actually passes.
 LOOKUP_BASELINE = {
-    "staged": {"hub_speed": 85, "park_speed": 80,
-               "unload_extruder_length": 120},
+    "staged": {"hub_speed": 85, "park_length": 260, "park_speed": 80,
+               "park_accel": 50, "unload_extruder_length": 120},
     "single": {"hub_speed": 85, "fast_length": 720, "fast_speed": 100,
                "load_accel": 100, "approach_speed": 25,
                "unload_extruder_length": 100, "unload_speed": 100,
-               "unload_accel": 50, "park_speed": 80},
+               "unload_accel": 50, "park_length": 260, "park_speed": 80,
+               "park_accel": 50},
 }
 
 # (key, saved variable, direction, minimum, maximum, unit). The command
@@ -83,7 +87,9 @@ SETTINGS = (
     ("unload_accel", "vo_box_unload_accel", "unload", 20, 400,
      "mm/s\u00b2"),
     ("unload_speed", "vo_box_unload_speed", "lookup", 10, 150, "mm/s"),
+    ("park_length", "vo_box_park_length", "lookup", 260, 1000, "mm"),
     ("park_speed", "vo_box_park_speed", "lookup", 10, 150, "mm/s"),
+    ("park_accel", "vo_box_park_accel", "lookup", 20, 400, "mm/s\u00b2"),
     ("unload_extruder_length", "vo_box_unload_extruder_length", "retract",
      20, 300, "mm"),
 )
@@ -92,35 +98,44 @@ FIELDS = {
     "staged": ("hub_speed", "fast_length", "fast_speed_1", "fast_speed_2",
                "approach_speed", "load_accel", "unload_extruder_length",
                "unload_speed_1", "unload_speed_2", "unload_accel",
-               "park_speed"),
+               "park_length", "park_speed", "park_accel"),
     "single": ("hub_speed", "fast_length", "fast_speed", "approach_speed",
                "load_accel", "unload_extruder_length", "unload_speed",
-               "unload_accel", "park_speed"),
+               "unload_accel", "park_length", "park_speed", "park_accel"),
 }
 # Settings that apply to every slot and take no SLOT= override.
 GLOBAL_ONLY = {
-    "staged": ("unload_extruder_length", "hub_speed", "park_speed"),
+    "staged": ("unload_extruder_length", "hub_speed", "park_length",
+               "park_speed", "park_accel"),
     "single": FIELDS["single"],
 }
+# get_value_by_key names for the park behind the hub: after an unload, and
+# after the slot load QIDI runs at insertion and for RELOAD_ALL.
+PARK_LOOKUPS = {"extruder_unload_length_2": "park_length",
+                "extruder_unload_length_2_speed": "park_speed",
+                "extruder_unload_length_2_accel": "park_accel",
+                "slot_load_length_3": "park_length",
+                "slot_load_length_3_speed": "park_speed",
+                "slot_load_length_3_accel": "park_accel"}
 # get_value_by_key names answered with a setting, by layout.
 LOOKUPS = {
-    "staged": {"extruder_load_length_1_speed": "hub_speed",
-               "extruder_unload_length_2_speed": "park_speed",
-               "exl_2": "unload_extruder_length"},
-    "single": {"extruder_load_length_1_speed": "hub_speed",
-               "extruder_load_length_2": "fast_length",
-               "extruder_load_length_2_speed": "fast_speed",
-               "extruder_load_length_2_accel": "load_accel",
-               "extruder_load_length_3_speed": "approach_speed",
-               "extruder_unload_length_1_speed": "unload_speed",
-               "extruder_unload_length_1_accel": "unload_accel",
-               "extruder_unload_length_2_speed": "park_speed",
-               "exl_2": "unload_extruder_length"},
+    "staged": dict(PARK_LOOKUPS, **{
+        "extruder_load_length_1_speed": "hub_speed",
+        "exl_2": "unload_extruder_length"}),
+    "single": dict(PARK_LOOKUPS, **{
+        "extruder_load_length_1_speed": "hub_speed",
+        "extruder_load_length_2": "fast_length",
+        "extruder_load_length_2_speed": "fast_speed",
+        "extruder_load_length_2_accel": "load_accel",
+        "extruder_load_length_3_speed": "approach_speed",
+        "extruder_unload_length_1_speed": "unload_speed",
+        "extruder_unload_length_1_accel": "unload_accel",
+        "exl_2": "unload_extruder_length"}),
 }
 EXTRUDER_RETRACT_KEY = "exl_2"
 VENDOR_KEY_PREFIXES = ("multi_extruder_load_", "multi_extruder_unload_",
                        "extruder_load_length_", "extruder_unload_length_",
-                       EXTRUDER_RETRACT_KEY)
+                       "slot_load_length_3", EXTRUDER_RETRACT_KEY)
 CLEAR_GLOBAL = ("vendor", "default", "none")
 CLEAR_OVERRIDE = ("global",)
 
@@ -522,14 +537,16 @@ class BoxFeedMotion:
                 key = lookups.get(args[0]) if not kwargs and len(args) == 2 \
                     and isinstance(args[0], str) \
                     else None
-                if key is not None and _number(value) and 0 < value <= 5000:
-                    self._observe_lookup(key, value)
+                size = abs(value) if _number(value) else 0
+                if key is not None and 0 < size <= 5000:
+                    self._observe_lookup(key, size)
                     answer, error = lookup_value(self._variables(), key,
-                                                 value)
+                                                 size)
                     if error is not None:
                         self._report("%s uses QIDI's value: %s"
                                      % (key, error))
-                    if answer != value:
+                    if answer != size:
+                        answer = answer if value > 0 else -answer
                         logging.info("vo_box_feed_motion: %s %s (vendor %s)",
                                      args[0], answer, value)
                         return answer
@@ -819,14 +836,17 @@ class BoxFeedMotion:
             lines.append(
                 "Unload: extruder pull-back %(unload_extruder_length)s mm, "
                 "Box pull to the hub at %(unload_speed)s mm/s (accel "
-                "%(unload_accel)s), park at %(park_speed)s mm/s" % values)
+                "%(unload_accel)s), park %(park_length)s mm at "
+                "%(park_speed)s mm/s (accel %(park_accel)s)" % values)
         elif self.vendor:
             values = self._effective(variables)
             motion = self._motion(variables, None)
             lines.append("Global load: hub push at %s mm/s, %s" % (
                 values["hub_speed"], _describe_load(motion["load"])))
-            lines.append("Global unload: %s, park at %s mm/s" % (
-                _describe_unload(motion["unload"]), values["park_speed"]))
+            lines.append("Global unload: %s, park %s mm at %s mm/s, accel %s"
+                         % (_describe_unload(motion["unload"]),
+                            values["park_length"], values["park_speed"],
+                            values["park_accel"]))
             rest = []
             for slot in self._slot_names():
                 motion = self._motion(variables, slot)

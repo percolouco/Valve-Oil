@@ -225,6 +225,47 @@ class BoxFeedMotionTests(unittest.TestCase):
         with self.assertRaises(CommandError):
             printer.gcode.run("VO_BOX_MOTION", FAST_SPEED=90)
 
+    def test_park_settings_answer_both_of_qidis_parks(self):
+        # QIDI parks behind the hub after an unload (extruder_unload_length_2) and after the slot load it runs at
+        # insertion and for RELOAD_ALL (slot_load_length_3), passing the distance as a negative length.
+        parks = (("extruder_unload_length_2", -260, 80, 50), ("slot_load_length_3", -260, 80, 50))
+        for build in (MAX4_BUILD, PLUS5_BUILD):
+            with self.subTest(build=build[:8]):
+                _module, printer, motion = self.start(build)
+                for key, length, speed, accel in parks:
+                    self.assertEqual(self.lookup(printer, key, length), length)
+                    self.assertEqual(self.lookup(printer, key + "_speed", speed), speed)
+                    self.assertEqual(self.lookup(printer, key + "_accel", accel), accel)
+
+                printer.gcode.run("VO_BOX_MOTION", PARK_LENGTH=500, PARK_SPEED=100, PARK_ACCEL=120)
+                for key, length, speed, accel in parks:
+                    self.assertEqual(self.lookup(printer, key, length), -500)
+                    self.assertEqual(self.lookup(printer, key + "_speed", speed), 100)
+                    self.assertEqual(self.lookup(printer, key + "_accel", accel), 120)
+                status = motion.get_status()
+                self.assertEqual(status["vendor"]["park_length"], 260)
+                self.assertEqual((status["effective"]["park_length"], status["effective"]["park_accel"]), (500, 120))
+                self.assertTrue({"park_length", "park_accel"} <= set(status["global_only"]))
+                self.assertIn("park 500 mm at 100 mm/s", printer.gcode.responses[-1])
+
+                printer.gcode.run("VO_BOX_MOTION", PARK_LENGTH="vendor", PARK_ACCEL="vendor")
+                self.assertEqual(self.lookup(printer, "slot_load_length_3", -260), -260)
+                self.assertEqual(self.lookup(printer, "extruder_unload_length_2_accel", 50), 50)
+
+                for params in ({"PARK_LENGTH": 259}, {"PARK_LENGTH": 1001}, {"PARK_ACCEL": 19}):
+                    with self.assertRaises(CommandError):
+                        printer.gcode.run("VO_BOX_MOTION", **params)
+                if build == MAX4_BUILD:
+                    with self.assertRaises(CommandError):
+                        printer.gcode.run("VO_BOX_MOTION", SLOT="0", PARK_LENGTH=400)
+
+    def test_an_invalid_saved_park_length_keeps_qidis(self):
+        _module, printer, motion = self.start(MAX4_BUILD)
+        printer.save_variables.allVariables = {"vo_box_park_length": 5000}
+
+        self.assertEqual(self.lookup(printer, "extruder_unload_length_2", -260), -260)
+        self.assertTrue(any("park_length" in problem for problem in motion.get_status()["problems"]))
+
     def test_unknown_build_stays_inactive(self):
         _module, printer, motion = self.start("0" * 64)
 
